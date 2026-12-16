@@ -84,6 +84,40 @@
     background:radial-gradient(ellipse at center, transparent 58%, rgba(0,0,0,.5) 100%); }
   #objective { position:absolute; left:22px; top:18px; font-size:13px; line-height:1.8; color:#a9c4de; }
   #objective b { color:#57d7ff; letter-spacing:.2em; font-size:11px; }
+  #combo { position:absolute; left:50%; top:118px; transform:translateX(-50%); text-align:center; opacity:0; transition:opacity .2s; }
+  #combo .num { font-size:34px; font-weight:900; color:#ffd257; text-shadow:0 0 22px rgba(255,180,40,.75); }
+  #combo .bar { width:130px; height:5px; background:rgba(255,255,255,.15); border-radius:3px; margin:3px auto 0; overflow:hidden; }
+  #combo .bar div { height:100%; background:#ffd257; }
+  #bossBar { position:absolute; left:50%; bottom:118px; transform:translateX(-50%); width:min(560px,70vw); text-align:center; display:none; }
+  #bossBar .name { letter-spacing:.45em; font-size:13px; color:#ff8a7a; margin-bottom:5px; text-shadow:0 0 14px rgba(255,60,40,.8); }
+  #bossBar .track { height:14px; border:1px solid rgba(255,120,100,.6); border-radius:7px; background:rgba(20,5,5,.65); overflow:hidden; }
+  #bossBar .fill { height:100%; background:linear-gradient(90deg,#e63b3b,#ff8a5c); transition:width .15s; }
+  #abilities { position:absolute; right:22px; bottom:128px; display:flex; gap:8px; }
+  .ability { width:58px; padding:7px 0 5px; text-align:center; border-radius:9px; font-size:11px; color:#9db8d2;
+    background:linear-gradient(160deg, rgba(8,20,36,.72), rgba(5,10,20,.55)); border:1px solid rgba(87,215,255,.28); position:relative; overflow:hidden; }
+  .ability b { display:block; font-size:17px; color:#fff; }
+  .ability .cd { position:absolute; left:0; bottom:0; height:3px; background:#57d7ff; }
+  #powerTag { position:absolute; left:50%; top:178px; transform:translateX(-50%); font-size:14px; letter-spacing:.25em; color:#7dffb0; text-shadow:0 0 14px rgba(60,255,150,.7); }
+  #indicators { position:absolute; inset:0; overflow:hidden; }
+  .indicator { position:absolute; width:0; height:0; border-left:9px solid transparent; border-right:9px solid transparent;
+    border-bottom:15px solid rgba(255,71,71,.9); filter:drop-shadow(0 0 6px rgba(255,60,40,.8)); }
+  #dmgNumbers { position:absolute; inset:0; overflow:hidden; }
+  .dmg { position:absolute; font-weight:900; font-size:19px; color:#fff; text-shadow:0 1px 5px #000; transform:translate(-50%,-50%); }
+  .dmg.crit { color:#ffd257; font-size:25px; }
+  #upgradeScreen { background:radial-gradient(ellipse at 50% 40%, rgba(10,30,52,.82), rgba(3,6,12,.94) 75%); }
+  .cards { display:flex; gap:18px; flex-wrap:wrap; justify-content:center; }
+  .card { width:208px; padding:24px 18px 20px; border-radius:14px; text-align:center;
+    background:linear-gradient(165deg, rgba(18,44,72,.92), rgba(7,16,30,.94));
+    border:1px solid rgba(87,215,255,.45); box-shadow:0 0 30px rgba(63,182,242,.22); }
+  .card .key { display:inline-block; border:1px solid #57d7ff; color:#57d7ff; border-radius:6px; padding:1px 10px; font-weight:800; margin-bottom:12px; }
+  .card .name { font-size:21px; font-weight:900; color:#fff; margin-bottom:9px; }
+  .card .desc { font-size:14px; color:#a9c4de; line-height:1.65; }
+  .diffRow { display:flex; gap:10px; }
+  .diffBtn { cursor:pointer; background:transparent; color:#9db8d2; border:1px solid rgba(87,215,255,.4);
+    padding:9px 26px; border-radius:8px; font-size:15px; letter-spacing:.3em; }
+  .diffBtn.active { background:rgba(87,215,255,.18); color:#fff; border-color:#57d7ff; box-shadow:0 0 18px rgba(87,215,255,.4); }
+  .settingsRow { display:flex; gap:26px; align-items:center; font-size:13px; color:#9db8d2; }
+  .settingsRow input[type=range] { accent-color:#3fb6f2; }
 </style>
 </head>
 <body>
@@ -92,7 +126,7 @@
 <div id="damageFlash"></div>
 
 <div id="hud" class="hidden">
-  <div class="panel" id="objective"><b>目标 OBJECTIVE</b><br>守住反应堆大厅，清除所有波次的入侵无人机<br>弱点：发光的眼睛 · 暴击 ×2.2</div>
+  <div class="panel" id="objective"><b>目标 OBJECTIVE</b><br>守住反应堆大厅，清除所有波次的入侵无人机<br>弱点：发光的眼睛 · 每 5 波出现 BOSS · 波次后三选一强化</div>
   <div class="panel" id="topBar">
     <div class="cell"><small>波次 WAVE</small><b id="waveNum">1</b></div>
     <div class="cell"><small>剩余敌人</small><b id="enemiesLeft">0</b></div>
@@ -106,6 +140,15 @@
   <div id="hitmarker"><i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i></div>
   <div id="banner"><div class="big" id="bannerBig">WAVE 1</div><div class="small" id="bannerSmall">入侵信号接近中</div></div>
   <div id="killfeed"></div>
+  <div id="indicators"></div>
+  <div id="dmgNumbers"></div>
+  <div id="combo"><div class="num" id="comboNum">x2 连击</div><div class="bar"><div id="comboFill" style="width:100%"></div></div></div>
+  <div id="powerTag"></div>
+  <div id="bossBar"><div class="name">⚠ 指挥节点 · BOSS</div><div class="track"><div class="fill" id="bossFill" style="width:100%"></div></div></div>
+  <div id="abilities">
+    <div class="ability"><b id="dashIcon">E</b>冲刺<div class="cd" id="dashCd" style="width:100%"></div></div>
+    <div class="ability"><b id="grenadeNum">3</b>G 手雷</div>
+  </div>
   <div class="panel" id="vitals">
     <div class="bar-row"><span>生命</span><div class="bar"><div id="hpFill" style="width:100%"></div></div><span class="bar-num" id="hpNum">100</span></div>
     <div class="bar-row"><span>护甲</span><div class="bar"><div id="armorFill" style="width:100%"></div></div><span class="bar-num" id="armorNum">50</span></div>
@@ -125,11 +168,28 @@
   不使用任何外部模型、贴图或音频文件。模拟核心是<b>确定性</b>的：相同种子 + 相同输入 = 相同结果，可用回放哈希核验。</p>
   <div class="controls">
     <span><b>W A S D</b>移动</span><span><b>鼠标</b>视角</span><span><b>左键</b>射击</span><span><b>右键</b>机瞄</span>
-    <span><b>Shift</b>疾跑</span><span><b>空格</b>跳跃</span><span><b>R</b>换弹</span><span><b>1 / 2</b>切换武器</span>
+    <span><b>Shift</b>疾跑</span><span><b>E</b>冲刺(无敌帧)</span><span><b>C</b>滑铲</span><span><b>空格</b>跳跃</span>
+    <span><b>G</b>手雷</span><span><b>R</b>换弹</span><span><b>1/2/3</b>步枪/霰弹/手枪</span><span><b>每波后</b>三选一强化</span>
+  </div>
+  <div class="diffRow" id="diffRow">
+    <button class="diffBtn" data-diff="easy">简单</button>
+    <button class="diffBtn active" data-diff="normal">普通</button>
+    <button class="diffBtn" data-diff="hard">地狱</button>
+  </div>
+  <div class="settingsRow">
+    <label>鼠标灵敏度 <input type="range" id="sensRange" min="40" max="220" value="100"></label>
+    <label><input type="checkbox" id="muteCheck"> 静音</label>
   </div>
   <button class="btn" id="startBtn">进 入 战 场</button>
   <p class="fine">建议使用桌面浏览器 + 鼠标游玩 · 点击后锁定鼠标，Esc 暂停<br>
   <span id="repoLinks"></span></p>
+</div>
+
+<div class="overlay hidden" id="upgradeScreen">
+  <div class="kicker">Wave Clear · Choose Upgrade</div>
+  <h1 class="title" style="font-size:44px">选择强化</h1>
+  <div class="cards" id="upgradeCards"></div>
+  <p class="fine">按数字键 1 / 2 / 3 选择 · 强化在本局内叠加生效</p>
 </div>
 
 <div class="overlay hidden" id="pauseScreen">
@@ -147,6 +207,7 @@
     <div><b id="finalWave">1</b>到达波次</div>
     <div><b id="finalKills">0</b>击杀</div>
     <div><b id="finalAcc">0%</b>命中率</div>
+    <div><b id="finalCombo">x0</b>最高连击</div>
   </div>
   <p class="fine">本局回放哈希 <span id="finalHash" style="color:#57d7ff"></span> · 种子 <span id="finalSeed"></span><br>
   用相同种子重放相同输入，哈希必然一致——这就是可核验。</p>
