@@ -177,13 +177,13 @@ const M = {
   darkMetal: new THREE.MeshStandardMaterial({ color: 0x565e66, roughness: 0.5, metalness: 0.65 }),
   gunMetal: new THREE.MeshStandardMaterial({ color: 0x4b525a, roughness: 0.42, metalness: 0.7 }),
   gunAccent: new THREE.MeshStandardMaterial({ color: 0x0b2c3d, emissive: 0x19b8e6, emissiveIntensity: 1.6, roughness: 0.4 }),
-  glove: new THREE.MeshStandardMaterial({ color: 0x9a7a52, roughness: 0.95, metalness: 0.0 }),
+  glove: new THREE.MeshStandardMaterial({ color: 0xb08a5c, roughness: 0.95, metalness: 0.0 }),
   sleeve: new THREE.MeshStandardMaterial({ color: 0x66704c, roughness: 0.97 }),
   cyanGlow: new THREE.MeshStandardMaterial({ color: 0x06222e, emissive: 0x2fd4ff, emissiveIntensity: 2.4 }),
   orangeGlow: new THREE.MeshStandardMaterial({ color: 0x2e1606, emissive: 0xff8a2a, emissiveIntensity: 2.2 }),
   redGlow: new THREE.MeshStandardMaterial({ color: 0x2e0606, emissive: 0xff2a2a, emissiveIntensity: 2.6 }),
-  gunBlack: new THREE.MeshStandardMaterial({ color: 0x2e3238, roughness: 0.46, metalness: 0.72 }),
-  gunTan: new THREE.MeshStandardMaterial({ color: 0xb59a6e, roughness: 0.78, metalness: 0.08 }),
+  gunBlack: new THREE.MeshStandardMaterial({ color: 0x414852, roughness: 0.46, metalness: 0.72 }),
+  gunTan: new THREE.MeshStandardMaterial({ color: 0xc7ab7c, roughness: 0.78, metalness: 0.08 }),
   gloveDark: new THREE.MeshStandardMaterial({ color: 0x4c4438, roughness: 0.96 }),
   wood: new THREE.MeshStandardMaterial({ map: crateTex, color: 0xd8b088, roughness: 0.85 }),
 };
@@ -586,7 +586,7 @@ function buildShotgun() {
 }
 
 const weaponRig = new THREE.Group();
-weaponRig.scale.setScalar(1.14);
+weaponRig.scale.setScalar(1.05);
 camera.add(weaponRig);
 // soft fill light so the viewmodel weapon and hands stay readable in dark corners
 const viewmodelLight = new THREE.PointLight(0xfff0da, 2.4, 3.4, 1.5);
@@ -1471,8 +1471,8 @@ function animate() {
   const adsT = p.ads ? 1 : 0;
   weaponRig.userData.adsBlend = ((weaponRig.userData.adsBlend || 0) + (adsT - (weaponRig.userData.adsBlend || 0)) * Math.min(1, dt * 13));
   const ab = weaponRig.userData.adsBlend;
-  const hip = { x: 0.235, y: -0.235, z: -0.5 };
-  const ads = { x: 0, y: -0.148, z: -0.42 };
+  const hip = { x: 0.21, y: -0.175, z: -0.58 };
+  const ads = { x: 0, y: -0.142, z: -0.46 };
   const bobX = p.moving ? Math.sin(bobPhase) * 0.012 * (1 - ab) : 0;
   const bobW = p.moving ? Math.abs(Math.cos(bobPhase)) * 0.014 * (1 - ab) : 0;
   const sprintPose = p.sprinting && p.moving ? 1 : 0;
