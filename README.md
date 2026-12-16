@@ -47,7 +47,7 @@ npx serve .
 ## 核验（可复现）
 
 ```bash
-node tools/verify.js        # 脚本机器人打 60 秒，回放哈希必须等于黄金哈希 386d779e
+node tools/verify.js        # 脚本机器人打 60 秒，回放哈希必须等于黄金哈希 a5a5baa1
 node --test test/sim.test.js  # 7 个自动测试：确定性、碰撞、射击/换弹、敌人压迫等
 ```
 
