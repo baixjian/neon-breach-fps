@@ -107,7 +107,31 @@
     step(sprint) { burst({ dur: 0.05, freq: sprint ? 700 : 520, gain: sprint ? 0.1 : 0.06, type: 'lowpass' }); },
     death() { tone({ freq: 320, sweepTo: 40, dur: 1.4, gain: 0.4, type: 'sawtooth' }); },
     uiClick() { tone({ freq: 880, dur: 0.05, gain: 0.1, type: 'square' }); },
+    shootShotgun() {
+      burst({ dur: 0.28, freq: 1700, sweepTo: 260, gain: 0.75 });
+      tone({ freq: 110, sweepTo: 36, dur: 0.24, gain: 0.65, type: 'triangle' });
+    },
+    dash() { burst({ dur: 0.22, freq: 700, sweepTo: 2600, gain: 0.22, q: 1.4 }); },
+    slide() { burst({ dur: 0.4, freq: 480, sweepTo: 180, gain: 0.2, type: 'lowpass' }); },
+    explosion(big) {
+      burst({ dur: big ? 0.85 : 0.55, freq: 1000, sweepTo: 70, gain: 0.8, type: 'lowpass' });
+      tone({ freq: 130, sweepTo: 30, dur: big ? 0.8 : 0.55, gain: 0.65, type: 'sawtooth' });
+    },
+    grenadeThrow() { burst({ dur: 0.14, freq: 900, sweepTo: 1800, gain: 0.12, q: 2 }); },
+    jumpPad() { tone({ freq: 240, sweepTo: 980, dur: 0.32, gain: 0.22, type: 'sine' }); },
+    upgrade() { [660, 880, 1100, 1320].forEach((f, i) => tone({ freq: f, dur: 0.22, gain: 0.15, delay: i * 0.08 })); },
+    bossAlarm() {
+      for (let i = 0; i < 3; i++) {
+        tone({ freq: 392, dur: 0.24, gain: 0.24, type: 'sawtooth', delay: i * 0.42 });
+        tone({ freq: 311, dur: 0.24, gain: 0.24, type: 'sawtooth', delay: i * 0.42 + 0.21 });
+      }
+    },
+    sniperWarn() { tone({ freq: 1560, dur: 0.09, gain: 0.13, type: 'square' }); tone({ freq: 1560, dur: 0.09, gain: 0.13, type: 'square', delay: 0.14 }); },
+    sniperShot() { burst({ dur: 0.2, freq: 3400, sweepTo: 600, gain: 0.5 }); tone({ freq: 900, sweepTo: 120, dur: 0.24, gain: 0.3, type: 'sawtooth' }); },
+    exploderBeep() { tone({ freq: 1900, dur: 0.05, gain: 0.1, type: 'square' }); },
+    comboKill(chain) { tone({ freq: 700 + Math.min(chain, 12) * 60, dur: 0.1, gain: 0.12, type: 'square' }); },
   };
 
-  window.FPSAudio = { ensure, SFX };
+  function setMuted(muted) { if (master) master.gain.value = muted ? 0 : 0.5; }
+  window.FPSAudio = { ensure, SFX, setMuted };
 })();
