@@ -95,7 +95,7 @@
       spawnQueue: [],
       spawnTimer: 0,
       player: {
-        x: 0, z: 17, y: 0, vy: 0, yaw: Math.PI, pitch: 0,
+        x: 0, z: 16, y: 0, vy: 0, yaw: 0, pitch: 0,
         hp: 100, maxHp: 100, armor: 50, radius: 0.45,
         weapon: 'rifle',
         ammo: { rifle: { mag: WEAPONS.rifle.mag, reserve: WEAPONS.rifle.reserve },

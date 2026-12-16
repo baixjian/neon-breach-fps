@@ -29,7 +29,7 @@ renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.18;
+renderer.toneMappingExposure = 1.34;
 renderer.domElement.className = 'webgl';
 $('game').appendChild(renderer.domElement);
 
@@ -120,9 +120,9 @@ const M = {
   cover: new THREE.MeshStandardMaterial({ color: 0x2c4258, roughness: 0.5, metalness: 0.7 }),
   crate: new THREE.MeshStandardMaterial({ map: crateTex, roughness: 0.75, metalness: 0.25 }),
   darkMetal: new THREE.MeshStandardMaterial({ color: 0x232b36, roughness: 0.38, metalness: 0.88 }),
-  gunMetal: new THREE.MeshStandardMaterial({ color: 0x2b333f, roughness: 0.32, metalness: 0.9 }),
+  gunMetal: new THREE.MeshStandardMaterial({ color: 0x3d4957, roughness: 0.32, metalness: 0.9 }),
   gunAccent: new THREE.MeshStandardMaterial({ color: 0x0b2c3d, emissive: 0x19b8e6, emissiveIntensity: 1.6, roughness: 0.4 }),
-  glove: new THREE.MeshStandardMaterial({ color: 0x1f2a24, roughness: 0.92, metalness: 0.05 }),
+  glove: new THREE.MeshStandardMaterial({ color: 0x33453a, roughness: 0.92, metalness: 0.05 }),
   sleeve: new THREE.MeshStandardMaterial({ color: 0x24382e, roughness: 0.95 }),
   cyanGlow: new THREE.MeshStandardMaterial({ color: 0x06222e, emissive: 0x2fd4ff, emissiveIntensity: 2.4 }),
   orangeGlow: new THREE.MeshStandardMaterial({ color: 0x2e1606, emissive: 0xff8a2a, emissiveIntensity: 2.2 }),
@@ -142,8 +142,8 @@ function cyl(rt, rb, h, mat, seg = 18) {
 }
 
 // ---------------------------------------------------------------- lights
-scene.add(new THREE.HemisphereLight(0x9fd4ff, 0x1a1410, 0.85));
-const sun = new THREE.DirectionalLight(0xd8ecff, 2.1);
+scene.add(new THREE.HemisphereLight(0x9fd4ff, 0x2a2018, 1.2));
+const sun = new THREE.DirectionalLight(0xd8ecff, 2.5);
 sun.position.set(18, 30, 10);
 sun.castShadow = true;
 sun.shadow.mapSize.set(2048, 2048);
@@ -315,6 +315,10 @@ function buildPistol() {
 
 const weaponRig = new THREE.Group();
 camera.add(weaponRig);
+// soft fill light so the viewmodel weapon and hands stay readable in dark corners
+const viewmodelLight = new THREE.PointLight(0xcfe8ff, 1.7, 3.2, 1.6);
+viewmodelLight.position.set(0.35, 0.3, 0.15);
+camera.add(viewmodelLight);
 const rifleModel = buildRifle();
 const pistolModel = buildPistol();
 pistolModel.visible = false;
@@ -489,7 +493,7 @@ function spawnShockwave(x, y, z, color) {
 
 // ---------------------------------------------------------------- input
 const keys = {};
-let yaw = Math.PI, pitch = 0, mouseDown = false, adsDown = false, fireQueued = false;
+let yaw = 0, pitch = 0, mouseDown = false, adsDown = false, fireQueued = false;
 let reloadQueued = false, weaponQueued = null;
 let swayX = 0, swayY = 0;
 
@@ -560,7 +564,7 @@ renderer.domElement.addEventListener('click', () => {
 function resetGame() {
   state = Sim.createGame(SEED);
   recordedInputs = [];
-  yaw = Math.PI; pitch = 0;
+  yaw = 0; pitch = 0;
   for (const [, m] of enemyMeshes) scene.remove(m);
   for (const [, m] of boltMeshes) scene.remove(m);
   for (const [, m] of pickupMeshes) scene.remove(m);
@@ -715,7 +719,7 @@ function drawMinimap() {
   const p = state.player;
   mm.save();
   mm.translate(px(p.x), pz(p.z));
-  mm.rotate(-p.yaw + Math.PI);
+  mm.rotate(-p.yaw);
   mm.fillStyle = '#fff';
   mm.beginPath(); mm.moveTo(0, -6); mm.lineTo(4, 4); mm.lineTo(-4, 4); mm.closePath(); mm.fill();
   mm.restore();
