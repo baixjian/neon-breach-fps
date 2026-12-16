@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NEON BREACH 霓虹突围 — 网页 3D FPS</title>
+<meta name="description" content="纯前端 3D FPS：Three.js / WebGL / Web Audio，全部场景、武器、手部、特效与音效由代码生成，无外部模型、贴图或音频文件。确定性模拟核心，支持回放哈希核验。">
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; }
+  html,body { width:100%; height:100%; overflow:hidden; background:#05070d; font-family:"Segoe UI","PingFang SC","Microsoft YaHei",system-ui,sans-serif; color:#dfe9f5; user-select:none; }
+  #game { position:fixed; inset:0; }
+  canvas.webgl { display:block; width:100%; height:100%; }
+
+  /* ---------- overlays ---------- */
+  .overlay { position:fixed; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:18px;
+    background:radial-gradient(ellipse at 50% 35%, rgba(14,42,67,.88), rgba(3,6,12,.96) 70%); z-index:30; text-align:center; padding:24px; }
+  .overlay.hidden { display:none; }
+  .kicker { letter-spacing:.55em; font-size:12px; color:#57d7ff; text-transform:uppercase; }
+  h1.title { font-size:clamp(44px,8vw,92px); font-weight:900; letter-spacing:.06em; line-height:1;
+    background:linear-gradient(180deg,#fff 20%,#8fe3ff 55%,#1d7fd6); -webkit-background-clip:text; background-clip:text; color:transparent;
+    filter:drop-shadow(0 0 26px rgba(64,180,255,.45)); }
+  .subtitle { font-size:clamp(15px,2.4vw,20px); color:#a9c4de; letter-spacing:.35em; }
+  .desc { max-width:640px; color:#8fa8c2; font-size:14px; line-height:1.75; }
+  .desc b { color:#cfe7ff; }
+  .controls { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:8px 22px; max-width:760px; width:100%; font-size:13px; color:#9db8d2; text-align:left; }
+  .controls span b { display:inline-block; min-width:64px; color:#fff; background:rgba(87,215,255,.12); border:1px solid rgba(87,215,255,.35);
+    border-radius:5px; padding:1px 7px; margin-right:8px; text-align:center; font-weight:600; }
+  .btn { cursor:pointer; border:1px solid #57d7ff; color:#04121f; background:linear-gradient(180deg,#9be9ff,#3fb6f2);
+    font-size:18px; font-weight:800; letter-spacing:.25em; padding:15px 54px 15px 62px; border-radius:8px;
+    box-shadow:0 0 32px rgba(63,182,242,.45); transition:transform .12s, box-shadow .12s; }
+  .btn:hover { transform:translateY(-2px); box-shadow:0 0 46px rgba(63,182,242,.75); }
+  .fine { font-size:12px; color:#5f7a94; line-height:1.7; }
+  .fine a { color:#57d7ff; text-decoration:none; }
+  .stats { display:flex; gap:34px; font-size:15px; color:#a9c4de; }
+  .stats div b { display:block; font-size:34px; color:#fff; }
+
+  /* ---------- HUD ---------- */
+  #hud { position:fixed; inset:0; pointer-events:none; z-index:10; }
+  #hud.hidden { display:none; }
+  .panel { position:absolute; background:linear-gradient(160deg, rgba(8,20,36,.72), rgba(5,10,20,.55));
+    border:1px solid rgba(87,215,255,.28); border-radius:10px; padding:12px 16px; backdrop-filter:blur(3px); }
+  #vitals { left:22px; bottom:22px; width:270px; }
+  .bar-row { display:flex; align-items:center; gap:10px; margin:5px 0; font-size:12px; letter-spacing:.15em; color:#9db8d2; }
+  .bar { flex:1; height:12px; background:rgba(255,255,255,.08); border:1px solid rgba(255,255,255,.14); border-radius:6px; overflow:hidden; }
+  .bar > div { height:100%; transition:width .15s; }
+  #hpFill { background:linear-gradient(90deg,#19d67c,#7dffb0); }
+  #hpFill.low { background:linear-gradient(90deg,#e63b3b,#ff8a5c); }
+  #armorFill { background:linear-gradient(90deg,#2e9bff,#8fe3ff); }
+  .bar-num { min-width:34px; text-align:right; font-size:17px; font-weight:800; color:#fff; }
+  #ammoBox { right:22px; bottom:22px; text-align:right; min-width:210px; }
+  #weaponName { font-size:13px; letter-spacing:.2em; color:#57d7ff; }
+  #ammo { font-size:46px; font-weight:900; line-height:1.05; color:#fff; }
+  #ammo small { font-size:20px; color:#8fa8c2; font-weight:600; }
+  #ammo.low { color:#ff8a5c; }
+  #reloadTip { font-size:12px; color:#ffd257; height:16px; letter-spacing:.2em; }
+  #topBar { top:18px; left:50%; transform:translateX(-50%); display:flex; gap:30px; align-items:center; padding:9px 26px; }
+  #topBar .cell { text-align:center; }
+  #topBar .cell small { display:block; font-size:10px; letter-spacing:.3em; color:#7d99b5; }
+  #topBar .cell b { font-size:22px; color:#fff; }
+  #minimapBox { top:18px; right:18px; padding:8px; }
+  #minimap { display:block; border-radius:6px; }
+  #fpsTag { font-size:11px; color:#7d99b5; text-align:right; margin-top:4px; letter-spacing:.1em; }
+
+  #crosshair { position:absolute; left:50%; top:50%; width:0; height:0; --gap:8px; }
+  #crosshair i { position:absolute; background:rgba(160,240,255,.95); box-shadow:0 0 6px rgba(87,215,255,.9); }
+  #crosshair .t { width:2px; height:11px; left:-1px; bottom:var(--gap); }
+  #crosshair .b { width:2px; height:11px; left:-1px; top:var(--gap); }
+  #crosshair .l { height:2px; width:11px; top:-1px; right:var(--gap); }
+  #crosshair .r { height:2px; width:11px; top:-1px; left:var(--gap); }
+  #crosshair .dot { width:3px; height:3px; left:-1.5px; top:-1.5px; border-radius:50%; }
+  #hitmarker { position:absolute; left:50%; top:50%; width:26px; height:26px; transform:translate(-50%,-50%) rotate(45deg); opacity:0; }
+  #hitmarker i { position:absolute; background:#fff; }
+  #hitmarker .a { left:12px; top:0; width:2px; height:8px; } #hitmarker .b { left:12px; bottom:0; width:2px; height:8px; }
+  #hitmarker .c { top:12px; left:0; height:2px; width:8px; } #hitmarker .d { top:12px; right:0; height:2px; width:8px; }
+  #hitmarker.crit i { background:#ffd257; }
+
+  #banner { position:absolute; left:50%; top:26%; transform:translate(-50%,-50%); text-align:center; opacity:0; transition:opacity .3s; }
+  #banner .big { font-size:52px; font-weight:900; letter-spacing:.3em; color:#fff; text-shadow:0 0 34px rgba(87,215,255,.8); }
+  #banner .small { font-size:15px; letter-spacing:.4em; color:#8fe3ff; margin-top:6px; }
+  #killfeed { position:absolute; right:22px; top:210px; text-align:right; font-size:13px; color:#ffd9a0; line-height:1.9; text-shadow:0 1px 4px #000; }
+  #damageFlash { position:fixed; inset:0; pointer-events:none; z-index:9; opacity:0;
+    background:radial-gradient(ellipse at center, transparent 42%, rgba(230,30,30,.55) 100%); }
+  #vignette { position:fixed; inset:0; pointer-events:none; z-index:8;
+    background:radial-gradient(ellipse at center, transparent 58%, rgba(0,0,0,.5) 100%); }
+  #objective { position:absolute; left:22px; top:18px; font-size:13px; line-height:1.8; color:#a9c4de; }
+  #objective b { color:#57d7ff; letter-spacing:.2em; font-size:11px; }
+</style>
+</head>
+<body>
+<div id="game"></div>
+<div id="vignette"></div>
+<div id="damageFlash"></div>
+
+<div id="hud" class="hidden">
+  <div class="panel" id="objective"><b>目标 OBJECTIVE</b><br>守住反应堆大厅，清除所有波次的入侵无人机<br>弱点：发光的眼睛 · 暴击 ×2.2</div>
+  <div class="panel" id="topBar">
+    <div class="cell"><small>波次 WAVE</small><b id="waveNum">1</b></div>
+    <div class="cell"><small>剩余敌人</small><b id="enemiesLeft">0</b></div>
+    <div class="cell"><small>得分 SCORE</small><b id="scoreNum">0</b></div>
+  </div>
+  <div class="panel" id="minimapBox">
+    <canvas id="minimap" width="150" height="150"></canvas>
+    <div id="fpsTag">-- FPS · 种子 <span id="seedTag"></span></div>
+  </div>
+  <div id="crosshair"><i class="t"></i><i class="b"></i><i class="l"></i><i class="r"></i><i class="dot"></i></div>
+  <div id="hitmarker"><i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i></div>
+  <div id="banner"><div class="big" id="bannerBig">WAVE 1</div><div class="small" id="bannerSmall">入侵信号接近中</div></div>
+  <div id="killfeed"></div>
+  <div class="panel" id="vitals">
+    <div class="bar-row"><span>生命</span><div class="bar"><div id="hpFill" style="width:100%"></div></div><span class="bar-num" id="hpNum">100</span></div>
+    <div class="bar-row"><span>护甲</span><div class="bar"><div id="armorFill" style="width:100%"></div></div><span class="bar-num" id="armorNum">50</span></div>
+  </div>
+  <div class="panel" id="ammoBox">
+    <div id="weaponName">VK-7 脉冲步枪</div>
+    <div id="ammo">30 <small>/ 180</small></div>
+    <div id="reloadTip"></div>
+  </div>
+</div>
+
+<div class="overlay" id="startScreen">
+  <div class="kicker">Pure Front-End · Three.js · WebGL · Web Audio</div>
+  <h1 class="title">NEON BREACH</h1>
+  <div class="subtitle">霓 虹 突 围</div>
+  <p class="desc">反应堆大厅遭到无人机群入侵。全部场景、武器、双手、光照、特效与音效均由<b>代码生成</b>，
+  不使用任何外部模型、贴图或音频文件。模拟核心是<b>确定性</b>的：相同种子 + 相同输入 = 相同结果，可用回放哈希核验。</p>
+  <div class="controls">
+    <span><b>W A S D</b>移动</span><span><b>鼠标</b>视角</span><span><b>左键</b>射击</span><span><b>右键</b>机瞄</span>
+    <span><b>Shift</b>疾跑</span><span><b>空格</b>跳跃</span><span><b>R</b>换弹</span><span><b>1 / 2</b>切换武器</span>
+  </div>
+  <button class="btn" id="startBtn">进 入 战 场</button>
+  <p class="fine">建议使用桌面浏览器 + 鼠标游玩 · 点击后锁定鼠标，Esc 暂停<br>
+  <span id="repoLinks"></span></p>
+</div>
+
+<div class="overlay hidden" id="pauseScreen">
+  <div class="kicker">Paused</div>
+  <h1 class="title" style="font-size:52px">已暂停</h1>
+  <button class="btn" id="resumeBtn">继 续 战 斗</button>
+  <button class="btn" id="restartBtn1" style="background:transparent;color:#9be9ff">重新开始</button>
+</div>
+
+<div class="overlay hidden" id="deathScreen">
+  <div class="kicker" style="color:#ff8a5c">Signal Lost</div>
+  <h1 class="title" style="font-size:60px">你 已 阵 亡</h1>
+  <div class="stats">
+    <div><b id="finalScore">0</b>得分</div>
+    <div><b id="finalWave">1</b>到达波次</div>
+    <div><b id="finalKills">0</b>击杀</div>
+    <div><b id="finalAcc">0%</b>命中率</div>
+  </div>
+  <p class="fine">本局回放哈希 <span id="finalHash" style="color:#57d7ff"></span> · 种子 <span id="finalSeed"></span><br>
+  用相同种子重放相同输入，哈希必然一致——这就是可核验。</p>
+  <button class="btn" id="restartBtn2">再 来 一 局</button>
+</div>
+
+<script src="src/sim.js"></script>
+<script src="src/audio.js"></script>
+<script type="importmap">
+{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js" } }
+</script>
+<script type="module" src="src/main.js"></script>
+<script>
+  setTimeout(function () {
+    if (!window.__gameReady) {
+      var el = document.getElementById('repoLinks');
+      if (el) el.innerHTML = '3D 引擎加载较慢或失败，请检查网络后刷新页面（需要能访问 cdn.jsdelivr.net）。';
+    }
+  }, 9000);
+</script>
+</body>
+</html>

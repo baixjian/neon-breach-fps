@@ -1,0 +1,1 @@
+{"description":"Pure front-end 3D FPS (Three.js / WebGL / Web Audio). All assets generated in code; deterministic simulation core with replay-hash verification.","engines":{"node":">=18"},"license":"MIT","name":"neon-breach-fps","private":true,"scripts":{"start":"python3 -m http.server 8000","test":"node --test test/sim.test.js","verify":"node tools/verify.js"},"version":"1.0.0"}
