@@ -30,13 +30,13 @@ renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.34;
+renderer.toneMappingExposure = 1.12;
 renderer.domElement.className = 'webgl';
 $('game').appendChild(renderer.domElement);
 
 const scene = new THREE.Scene();
-scene.background = new THREE.Color(0x060d18);
-scene.fog = new THREE.FogExp2(0x0a1626, 0.014);
+scene.background = new THREE.Color(0x8ec7ee);
+scene.fog = new THREE.FogExp2(0xd7e9f5, 0.0055);
 
 const camera = new THREE.PerspectiveCamera(75, innerWidth / innerHeight, 0.05, 220);
 scene.add(camera);
@@ -53,45 +53,99 @@ function canvasTexture(size, draw, repeat = 1) {
   return tex;
 }
 const floorTex = canvasTexture(512, (g, s) => {
-  g.fillStyle = '#131c29'; g.fillRect(0, 0, s, s);
-  for (let i = 0; i < 2600; i++) {
-    g.fillStyle = `rgba(${140 + Math.random() * 80},${180 + Math.random() * 60},255,${Math.random() * 0.05})`;
-    g.fillRect(Math.random() * s, Math.random() * s, 2, 2);
+  // sun-bleached concrete slabs
+  g.fillStyle = '#b7a98f'; g.fillRect(0, 0, s, s);
+  for (let i = 0; i < 5200; i++) {
+    const v = Math.random();
+    g.fillStyle = v < 0.5 ? `rgba(90,78,58,${Math.random() * 0.13})` : `rgba(255,250,235,${Math.random() * 0.12})`;
+    g.fillRect(Math.random() * s, Math.random() * s, 2.4, 2.4);
   }
-  g.strokeStyle = 'rgba(70,110,150,.55)'; g.lineWidth = 3;
+  for (let i = 0; i < 7; i++) { // stains
+    const x = Math.random() * s, y = Math.random() * s, r = 26 + Math.random() * 70;
+    const grad = g.createRadialGradient(x, y, 2, x, y, r);
+    grad.addColorStop(0, 'rgba(96,82,60,.16)'); grad.addColorStop(1, 'rgba(96,82,60,0)');
+    g.fillStyle = grad; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill();
+  }
+  g.strokeStyle = 'rgba(84,72,54,.75)'; g.lineWidth = 5;
   g.strokeRect(2, 2, s - 4, s - 4);
-  g.strokeStyle = 'rgba(87,215,255,.28)'; g.lineWidth = 1;
+  g.strokeStyle = 'rgba(84,72,54,.4)'; g.lineWidth = 3;
   g.beginPath(); g.moveTo(s / 2, 0); g.lineTo(s / 2, s); g.moveTo(0, s / 2); g.lineTo(s, s / 2); g.stroke();
-  g.fillStyle = 'rgba(87,215,255,.5)';
-  [[26, 26], [s - 26, 26], [26, s - 26], [s - 26, s - 26]].forEach(([x, y]) => { g.beginPath(); g.arc(x, y, 5, 0, 7); g.fill(); });
-}, 11);
-const wallTex = canvasTexture(512, (g, s) => {
-  const grad = g.createLinearGradient(0, 0, 0, s);
-  grad.addColorStop(0, '#1b2a3f'); grad.addColorStop(1, '#0d1624');
-  g.fillStyle = grad; g.fillRect(0, 0, s, s);
-  g.strokeStyle = 'rgba(90,140,190,.4)'; g.lineWidth = 3;
-  for (let i = 0; i <= 2; i++) {
-    g.beginPath(); g.moveTo(i * s / 2, 0); g.lineTo(i * s / 2, s); g.stroke();
-    g.beginPath(); g.moveTo(0, i * s / 2); g.lineTo(s, i * s / 2); g.stroke();
+  g.strokeStyle = 'rgba(70,60,44,.35)'; g.lineWidth = 1.4; // cracks
+  for (let i = 0; i < 5; i++) {
+    let x = Math.random() * s, y = Math.random() * s;
+    g.beginPath(); g.moveTo(x, y);
+    for (let j = 0; j < 6; j++) { x += (Math.random() - 0.5) * 70; y += (Math.random() - 0.5) * 70; g.lineTo(x, y); }
+    g.stroke();
   }
-  g.fillStyle = 'rgba(87,215,255,.16)'; g.fillRect(0, s * 0.72, s, 7);
-  for (let i = 0; i < 900; i++) {
-    g.fillStyle = `rgba(255,255,255,${Math.random() * 0.04})`;
-    g.fillRect(Math.random() * s, Math.random() * s, 2, 2);
-  }
-}, 6);
+}, 9);
+function facadeTexture(base, band, repeat) {
+  return canvasTexture(512, (g, s) => {
+    g.fillStyle = base; g.fillRect(0, 0, s, s);
+    for (let i = 0; i < 3600; i++) {
+      g.fillStyle = Math.random() < 0.5 ? `rgba(110,88,58,${Math.random() * 0.1})` : `rgba(255,252,240,${Math.random() * 0.1})`;
+      g.fillRect(Math.random() * s, Math.random() * s, 2.4, 2.4);
+    }
+    g.fillStyle = band; g.fillRect(0, 0, s, 26); g.fillRect(0, s - 64, s, 64);
+    g.fillStyle = 'rgba(70,54,36,.55)'; g.fillRect(0, s - 70, s, 6);
+    // windows with white frames and sills
+    for (let row = 0; row < 2; row++) for (let col = 0; col < 4; col++) {
+      const x = 34 + col * 122, y = 62 + row * 176, w = 78, h = 118;
+      g.fillStyle = '#f2ead8'; g.fillRect(x - 6, y - 6, w + 12, h + 12);
+      const grad = g.createLinearGradient(x, y, x + w, y + h);
+      grad.addColorStop(0, '#5d7d94'); grad.addColorStop(0.45, '#33475c'); grad.addColorStop(1, '#49657c');
+      g.fillStyle = grad; g.fillRect(x, y, w, h);
+      g.fillStyle = 'rgba(255,255,255,.35)';
+      g.beginPath(); g.moveTo(x + 8, y + h); g.lineTo(x + 38, y); g.lineTo(x + 56, y); g.lineTo(x + 26, y + h); g.fill();
+      g.strokeStyle = '#e8dfca'; g.lineWidth = 5;
+      g.beginPath(); g.moveTo(x + w / 2, y); g.lineTo(x + w / 2, y + h); g.stroke();
+      g.beginPath(); g.moveTo(x, y + h / 2); g.lineTo(x + w, y + h / 2); g.stroke();
+      g.fillStyle = '#c9b48c'; g.fillRect(x - 10, y + h + 6, w + 20, 10);
+    }
+    const grime = g.createLinearGradient(0, s - 150, 0, s);
+    grime.addColorStop(0, 'rgba(90,72,48,0)'); grime.addColorStop(1, 'rgba(90,72,48,.28)');
+    g.fillStyle = grime; g.fillRect(0, s - 150, s, 150);
+  }, repeat);
+}
+const wallTex = facadeTexture('#dec9a2', '#a8552f', 5);
+const buildingTex = facadeTexture('#d3bd96', '#7d6a4a', 2);
 const crateTex = canvasTexture(256, (g, s) => {
-  g.fillStyle = '#4a4238'; g.fillRect(0, 0, s, s);
-  g.fillStyle = '#5d5346'; g.fillRect(14, 14, s - 28, s - 28);
-  g.strokeStyle = '#2c2620'; g.lineWidth = 10; g.strokeRect(8, 8, s - 16, s - 16);
-  g.save(); g.beginPath(); g.rect(0, s - 52, s, 38); g.clip();
-  for (let x = -s; x < s * 2; x += 44) {
-    g.fillStyle = (x / 44) % 2 ? '#e8a51c' : '#1c1c1c';
-    g.beginPath(); g.moveTo(x, s); g.lineTo(x + 22, s - 52); g.lineTo(x + 44, s - 52); g.lineTo(x + 22, s); g.fill();
+  // wooden military crate: planks, battens, stencil
+  const plankH = s / 5;
+  for (let i = 0; i < 5; i++) {
+    g.fillStyle = ['#c08a4e', '#b57f45', '#c99355', '#ad7740', '#bd874b'][i];
+    g.fillRect(0, i * plankH, s, plankH);
+    g.strokeStyle = 'rgba(90,54,22,.35)'; g.lineWidth = 1.2;
+    for (let j = 0; j < 7; j++) {
+      const y = i * plankH + 5 + Math.random() * (plankH - 10);
+      g.beginPath(); g.moveTo(0, y);
+      g.bezierCurveTo(s * 0.3, y + (Math.random() - 0.5) * 5, s * 0.7, y + (Math.random() - 0.5) * 5, s, y);
+      g.stroke();
+    }
+    g.fillStyle = 'rgba(70,42,18,.8)'; g.fillRect(0, i * plankH - 1.5, s, 3);
   }
-  g.restore();
-  g.fillStyle = 'rgba(255,255,255,.75)'; g.font = 'bold 30px monospace'; g.fillText('NB-07', 26, 58);
+  g.fillStyle = '#8a5a2e';
+  g.fillRect(0, 0, s, 26); g.fillRect(0, s - 26, s, 26); g.fillRect(0, 0, 26, s); g.fillRect(s - 26, 0, 26, s);
+  g.save(); g.translate(s / 2, s / 2); g.rotate(Math.atan2(s - 52, s - 52));
+  g.fillRect(-s * 0.62, -13, s * 1.24, 26); g.restore();
+  g.strokeStyle = 'rgba(60,36,14,.85)'; g.lineWidth = 3; g.strokeRect(2, 2, s - 4, s - 4);
+  g.fillStyle = 'rgba(46,58,38,.88)'; g.font = 'bold 34px monospace';
+  g.fillText('NB-07', 40, 76);
+  g.font = 'bold 20px monospace'; g.fillText('AMMO ↑', 40, s - 40);
+  g.fillStyle = '#5e3c1a';
+  [[13, 13], [s - 13, 13], [13, s - 13], [s - 13, s - 13]].forEach(([x, y]) => { g.beginPath(); g.arc(x, y, 4, 0, 7); g.fill(); });
 });
+const coverTex = canvasTexture(256, (g, s) => {
+  g.fillStyle = '#bdbfb2'; g.fillRect(0, 0, s, s);
+  for (let i = 0; i < 2400; i++) {
+    g.fillStyle = Math.random() < 0.5 ? `rgba(88,90,80,${Math.random() * 0.16})` : `rgba(255,255,248,${Math.random() * 0.13})`;
+    g.fillRect(Math.random() * s, Math.random() * s, 2.4, 2.4);
+  }
+  g.strokeStyle = 'rgba(92,94,84,.6)'; g.lineWidth = 4;
+  g.beginPath(); g.moveTo(0, s / 2); g.lineTo(s, s / 2); g.stroke();
+  const grime = g.createLinearGradient(0, s - 70, 0, s);
+  grime.addColorStop(0, 'rgba(96,88,66,0)'); grime.addColorStop(1, 'rgba(96,88,66,.35)');
+  g.fillStyle = grime; g.fillRect(0, s - 70, s, 70);
+}, 2);
 const glowTex = canvasTexture(128, (g, s) => {
   const grad = g.createRadialGradient(s / 2, s / 2, 2, s / 2, s / 2, s / 2);
   grad.addColorStop(0, 'rgba(255,255,255,1)');
@@ -114,17 +168,17 @@ const flashTex = canvasTexture(256, (g, s) => {
 
 // ---------------------------------------------------------------- materials
 const M = {
-  floor: new THREE.MeshStandardMaterial({ map: floorTex, roughness: 0.42, metalness: 0.72 }),
-  wall: new THREE.MeshStandardMaterial({ map: wallTex, roughness: 0.6, metalness: 0.55 }),
-  pillar: new THREE.MeshStandardMaterial({ color: 0x27394f, roughness: 0.45, metalness: 0.8 }),
-  reactor: new THREE.MeshStandardMaterial({ color: 0x1a2c42, roughness: 0.35, metalness: 0.85 }),
-  cover: new THREE.MeshStandardMaterial({ color: 0x2c4258, roughness: 0.5, metalness: 0.7 }),
-  crate: new THREE.MeshStandardMaterial({ map: crateTex, roughness: 0.75, metalness: 0.25 }),
-  darkMetal: new THREE.MeshStandardMaterial({ color: 0x232b36, roughness: 0.38, metalness: 0.88 }),
-  gunMetal: new THREE.MeshStandardMaterial({ color: 0x3d4957, roughness: 0.32, metalness: 0.9 }),
+  floor: new THREE.MeshStandardMaterial({ map: floorTex, roughness: 0.94, metalness: 0.0 }),
+  wall: new THREE.MeshStandardMaterial({ map: wallTex, roughness: 0.92, metalness: 0.0 }),
+  pillar: new THREE.MeshStandardMaterial({ map: coverTex, color: 0xd8d2c2, roughness: 0.9, metalness: 0.0 }),
+  reactor: new THREE.MeshStandardMaterial({ map: buildingTex, roughness: 0.92, metalness: 0.0 }),
+  cover: new THREE.MeshStandardMaterial({ map: coverTex, roughness: 0.92, metalness: 0.0 }),
+  crate: new THREE.MeshStandardMaterial({ map: crateTex, roughness: 0.88, metalness: 0.0 }),
+  darkMetal: new THREE.MeshStandardMaterial({ color: 0x565e66, roughness: 0.5, metalness: 0.65 }),
+  gunMetal: new THREE.MeshStandardMaterial({ color: 0x4b525a, roughness: 0.42, metalness: 0.7 }),
   gunAccent: new THREE.MeshStandardMaterial({ color: 0x0b2c3d, emissive: 0x19b8e6, emissiveIntensity: 1.6, roughness: 0.4 }),
-  glove: new THREE.MeshStandardMaterial({ color: 0x33453a, roughness: 0.92, metalness: 0.05 }),
-  sleeve: new THREE.MeshStandardMaterial({ color: 0x24382e, roughness: 0.95 }),
+  glove: new THREE.MeshStandardMaterial({ color: 0x9a7a52, roughness: 0.95, metalness: 0.0 }),
+  sleeve: new THREE.MeshStandardMaterial({ color: 0x66704c, roughness: 0.97 }),
   cyanGlow: new THREE.MeshStandardMaterial({ color: 0x06222e, emissive: 0x2fd4ff, emissiveIntensity: 2.4 }),
   orangeGlow: new THREE.MeshStandardMaterial({ color: 0x2e1606, emissive: 0xff8a2a, emissiveIntensity: 2.2 }),
   redGlow: new THREE.MeshStandardMaterial({ color: 0x2e0606, emissive: 0xff2a2a, emissiveIntensity: 2.6 }),
@@ -143,27 +197,73 @@ function cyl(rt, rb, h, mat, seg = 18) {
 }
 
 // ---------------------------------------------------------------- lights
-scene.add(new THREE.HemisphereLight(0x9fd4ff, 0x2a2018, 1.2));
-const sun = new THREE.DirectionalLight(0xd8ecff, 2.5);
-sun.position.set(18, 30, 10);
+scene.add(new THREE.HemisphereLight(0xd6ecff, 0xa08a68, 1.6));
+const sun = new THREE.DirectionalLight(0xfff1d6, 3.1);
+sun.position.set(24, 36, 14);
 sun.castShadow = true;
 sun.shadow.mapSize.set(2048, 2048);
 sun.shadow.camera.left = -30; sun.shadow.camera.right = 30;
 sun.shadow.camera.top = 30; sun.shadow.camera.bottom = -30;
 sun.shadow.bias = -0.0004;
 scene.add(sun);
-[[-17, -17, 0x2fd4ff], [17, -17, 0xff8a2a], [-17, 17, 0xff8a2a], [17, 17, 0x2fd4ff]].forEach(([x, z, c]) => {
-  const pl = new THREE.PointLight(c, 55, 34, 1.9);
-  pl.position.set(x, 5.4, z);
-  scene.add(pl);
-});
-const reactorLight = new THREE.PointLight(0x33ccff, 70, 30, 1.8);
+scene.add(new THREE.AmbientLight(0xffffff, 0.35));
+const reactorLight = new THREE.PointLight(0xfff4e0, 26, 30, 1.8);
 reactorLight.position.set(0, 4.6, 0);
 scene.add(reactorLight);
 
 // ---------------------------------------------------------------- arena
 const arena = new THREE.Group(); scene.add(arena);
 {
+  // sky dome with painted gradient + clouds
+  const skyTex = canvasTexture(512, (g, s) => {
+    const grad = g.createLinearGradient(0, 0, 0, s);
+    grad.addColorStop(0, '#3f8fd2'); grad.addColorStop(0.45, '#7db9e8');
+    grad.addColorStop(0.75, '#c4e2f4'); grad.addColorStop(1, '#eef6fb');
+    g.fillStyle = grad; g.fillRect(0, 0, s, s);
+    g.fillStyle = 'rgba(255,255,255,.85)';
+    for (let i = 0; i < 26; i++) {
+      const x = Math.random() * s, y = s * 0.12 + Math.random() * s * 0.42;
+      for (let j = 0; j < 5; j++) {
+        g.beginPath();
+        g.ellipse(x + (Math.random() - 0.5) * 70, y + (Math.random() - 0.5) * 14,
+          26 + Math.random() * 42, 9 + Math.random() * 10, 0, 0, 7);
+        g.fill();
+      }
+    }
+  });
+  const sky = new THREE.Mesh(new THREE.SphereGeometry(160, 32, 18),
+    new THREE.MeshBasicMaterial({ map: skyTex, side: THREE.BackSide, fog: false }));
+  arena.add(sky);
+  // ground beyond the walls + distant town blocks and trees
+  const outer = new THREE.Mesh(new THREE.PlaneGeometry(320, 320),
+    new THREE.MeshStandardMaterial({ color: 0xa99a7c, roughness: 1 }));
+  outer.rotation.x = -Math.PI / 2; outer.position.y = -0.05; outer.receiveShadow = true;
+  arena.add(outer);
+  const townMats = [0xd8c49c, 0xcbb28a, 0xe2d2ae, 0xc4a87e].map(c =>
+    new THREE.MeshStandardMaterial({ map: buildingTex, color: c, roughness: 0.95 }));
+  for (let i = 0; i < 30; i++) {
+    const a = (i / 30) * Math.PI * 2 + (i % 3) * 0.07;
+    const r = 42 + (i % 5) * 7;
+    const h = 9 + ((i * 37) % 13);
+    const b = box(10 + (i % 4) * 3, h, 9, townMats[i % 4], Math.cos(a) * r, h / 2, Math.sin(a) * r);
+    b.lookAt(0, h / 2, 0);
+    arena.add(b);
+    arena.add(box(10.6 + (i % 4) * 3, 0.5, 9.6,
+      new THREE.MeshStandardMaterial({ color: 0x9a5a38, roughness: 0.95 }),
+      Math.cos(a) * r, h + 0.25, Math.sin(a) * r));
+  }
+  const trunkMat = new THREE.MeshStandardMaterial({ color: 0x6e4f30, roughness: 1 });
+  const leafMat = new THREE.MeshStandardMaterial({ color: 0x5d7d3c, roughness: 1 });
+  [[-30, -28], [31, -26], [-29, 30], [30, 29], [-34, 2], [34, -3]].forEach(([x, z]) => {
+    const trunk = cyl(0.22, 0.34, 3.4, trunkMat, 10);
+    trunk.position.set(x, 1.7, z); arena.add(trunk);
+    for (let j = 0; j < 3; j++) {
+      const blob = new THREE.Mesh(new THREE.SphereGeometry(1.9 - j * 0.35, 14, 12), leafMat);
+      blob.position.set(x + (j - 1) * 0.9, 4.4 + j * 0.7, z + ((j % 2) - 0.5) * 1.1);
+      blob.castShadow = true; arena.add(blob);
+    }
+  });
+
   const floor = new THREE.Mesh(new THREE.PlaneGeometry(52, 52), M.floor);
   floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true;
   arena.add(floor);
@@ -172,56 +272,83 @@ const arena = new THREE.Group(); scene.add(arena);
   const mkWall = (w, x, z, ry) => {
     const wall = box(w, H, 1.2, M.wall, x, H / 2, z);
     wall.rotation.y = ry; arena.add(wall);
-    const strip = box(w, 0.14, 0.1, M.cyanGlow, 0, 0, 0, false);
-    strip.position.set(x, H - 0.7, z); strip.rotation.y = ry;
-    strip.translateZ(0.66); arena.add(strip);
+    const cornice = box(w, 0.42, 1.55,
+      new THREE.MeshStandardMaterial({ color: 0xa8552f, roughness: 0.9 }), x, H + 0.18, z);
+    cornice.rotation.y = ry; arena.add(cornice);
   };
   mkWall(A * 2 + 1.2, 0, -A, 0); mkWall(A * 2 + 1.2, 0, A, Math.PI);
   mkWall(A * 2 + 1.2, -A, 0, Math.PI / 2); mkWall(A * 2 + 1.2, A, 0, -Math.PI / 2);
 
-  // ceiling beams + hanging light bars
-  for (let i = -2; i <= 2; i++) {
-    arena.add(box(48, 0.5, 0.9, M.darkMetal, 0, 7.6, i * 10));
-    const bar = box(7, 0.1, 0.34, M.cyanGlow, i * 8, 7.25, i * 10, false);
-    arena.add(bar);
-  }
-  // floor edge glow lines
-  [[0, -21.4, 43, 0.12], [0, 21.4, 43, 0.12], [-21.4, 0, 0.12, 43], [21.4, 0, 0.12, 43]].forEach(([x, z, w, d]) => {
-    arena.add(box(w, 0.04, d, M.orangeGlow, x, 0.03, z, false));
+  // painted boundary + centre lines on the concrete
+  const paintWhite = new THREE.MeshStandardMaterial({ color: 0xf4f0e2, roughness: 0.95 });
+  const paintYellow = new THREE.MeshStandardMaterial({ color: 0xe8b81c, roughness: 0.95 });
+  [[0, -21.4, 43, 0.22], [0, 21.4, 43, 0.22], [-21.4, 0, 0.22, 43], [21.4, 0, 0.22, 43]].forEach(([x, z, w, d]) => {
+    arena.add(box(w, 0.03, d, paintWhite, x, 0.02, z, false));
   });
+  arena.add(box(43, 0.03, 0.18, paintYellow, 0, 0.02, 0, false));
+  const centreRing = new THREE.Mesh(new THREE.RingGeometry(3.4, 3.65, 48),
+    new THREE.MeshStandardMaterial({ color: 0xf4f0e2, roughness: 0.95, side: THREE.DoubleSide }));
+  centreRing.rotation.x = -Math.PI / 2; centreRing.position.y = 0.025; centreRing.receiveShadow = true;
+  arena.add(centreRing);
 
   // obstacles straight from the sim, so visuals == collision
   for (const o of Sim.OBSTACLES) {
     const mat = M[o.type] || M.cover;
     arena.add(box(o.w, o.h, o.d, mat, o.x, o.h / 2, o.z));
-    if (o.type === 'cover' || o.type === 'crate') {
-      arena.add(box(o.w + 0.06, 0.07, o.d + 0.06, o.type === 'cover' ? M.cyanGlow : M.orangeGlow, o.x, o.h + 0.035, o.z, false));
+    if (o.type === 'cover') {
+      arena.add(box(o.w + 0.04, 0.09, o.d + 0.04,
+        new THREE.MeshStandardMaterial({ color: 0xe8b81c, roughness: 0.9 }), o.x, o.h + 0.045, o.z, false));
+    }
+    if (o.type === 'crate') {
+      // a second smaller crate stacked on the big corner crates
+      if (o.w > 2) arena.add(box(1.4, 1.0, 1.4, M.crate, o.x - 0.25, o.h + 0.5, o.z + 0.2));
     }
     if (o.type === 'pillar') {
-      arena.add(box(o.w + 0.35, 0.5, o.d + 0.35, M.darkMetal, o.x, 0.25, o.z));
-      arena.add(box(0.12, o.h - 0.6, 0.12, M.cyanGlow, o.x + o.w / 2, o.h / 2, o.z + o.d / 2, false));
+      arena.add(box(o.w + 0.4, 0.55, o.d + 0.4,
+        new THREE.MeshStandardMaterial({ color: 0x8f8a7a, roughness: 0.95 }), o.x, 0.27, o.z));
+      arena.add(box(o.w + 0.24, 0.34, o.d + 0.24,
+        new THREE.MeshStandardMaterial({ color: 0xa8552f, roughness: 0.9 }), o.x, o.h + 0.17, o.z));
+    }
+    if (o.type === 'reactor') {
+      arena.add(box(o.w + 0.3, 0.32, o.d + 0.3,
+        new THREE.MeshStandardMaterial({ color: 0x9a5a38, roughness: 0.95 }), o.x, o.h + 0.16, o.z));
     }
   }
   // reactor core + rotating holo rings above the central block
-  const core = cyl(0.85, 0.85, 3.4, M.cyanGlow, 24);
-  core.position.set(0, 4.9, 0); core.castShadow = false;
+  const mast = cyl(0.06, 0.09, 3.6, M.darkMetal, 10);
+  mast.position.set(0, 5.2, 0); arena.add(mast);
+  const core = new THREE.Mesh(new THREE.SphereGeometry(0.17, 14, 12), M.redGlow.clone());
+  core.position.set(0, 7.1, 0); core.castShadow = false;
   arena.add(core);
+  const flag = box(1.25, 0.72, 0.04,
+    new THREE.MeshStandardMaterial({ color: 0xc23b2a, roughness: 0.9, side: THREE.DoubleSide }), 0.68, 6.55, 0, false);
+  arena.add(flag);
   window.__core = core;
-  const ring1 = new THREE.Mesh(new THREE.TorusGeometry(2.3, 0.05, 10, 64), M.cyanGlow);
-  ring1.position.set(0, 5.2, 0); ring1.rotation.x = Math.PI / 2.4; arena.add(ring1);
-  const ring2 = new THREE.Mesh(new THREE.TorusGeometry(3.1, 0.035, 10, 64), M.orangeGlow);
-  ring2.position.set(0, 5.2, 0); ring2.rotation.x = Math.PI / 1.8; arena.add(ring2);
+  const ring1 = new THREE.Mesh(new THREE.TorusGeometry(1.15, 0.045, 10, 48), M.darkMetal);
+  ring1.position.set(0, 5.9, 0); ring1.rotation.x = Math.PI / 2.4; arena.add(ring1);
+  const ring2 = new THREE.Mesh(new THREE.TorusGeometry(1.6, 0.03, 10, 48), M.orangeGlow);
+  ring2.position.set(0, 5.9, 0); ring2.rotation.x = Math.PI / 1.8; arena.add(ring2);
   window.__rings = [ring1, ring2];
 
   // spawn gates: glowing frames at every gate
   for (const g of Sim.SPAWN_GATES) {
     const gate = new THREE.Group();
-    const post = (x) => gate.add(box(0.22, 3.4, 0.22, M.darkMetal, x, 1.7, 0));
+    const post = (x) => gate.add(box(0.26, 3.4, 0.26, new THREE.MeshStandardMaterial({ color: 0x5c6647, roughness: 0.8, metalness: 0.3 }), x, 1.7, 0));
     post(-1.3); post(1.3);
-    gate.add(box(2.9, 0.3, 0.26, M.darkMetal, 0, 3.45, 0));
+    gate.add(box(2.9, 0.34, 0.3, new THREE.MeshStandardMaterial({ color: 0x5c6647, roughness: 0.8, metalness: 0.3 }), 0, 3.45, 0));
+    const sandbagMat = new THREE.MeshStandardMaterial({ color: 0xa08b62, roughness: 1 });
+    [-1.75, 1.75].forEach(sx => {
+      for (let r = 0; r < 3; r++) for (let cIdx = 0; cIdx < 2; cIdx++) {
+        const bag = new THREE.Mesh(new THREE.SphereGeometry(0.34, 12, 10), sandbagMat);
+        bag.scale.set(1.25, 0.55, 0.8);
+        bag.position.set(sx + (cIdx - 0.5) * 0.55 + (r % 2) * 0.14, 0.2 + r * 0.34, 0.35);
+        bag.castShadow = true; bag.receiveShadow = true;
+        gate.add(bag);
+      }
+    });
     gate.add(box(2.4, 0.1, 0.1, M.redGlow, 0, 3.2, 0, false));
     const portal = new THREE.Mesh(new THREE.PlaneGeometry(2.3, 3.1),
-      new THREE.MeshBasicMaterial({ map: glowTex, color: 0xff3b30, transparent: true, opacity: 0.16, side: THREE.DoubleSide, depthWrite: false }));
+      new THREE.MeshBasicMaterial({ map: glowTex, color: 0xff3b30, transparent: true, opacity: 0.1, side: THREE.DoubleSide, depthWrite: false }));
     portal.position.y = 1.65; gate.add(portal);
     gate.position.set(g.x, 0, g.z);
     gate.lookAt(0, 0, 0);
@@ -250,7 +377,7 @@ const arena = new THREE.Group(); scene.add(arena);
   const dustGeo = new THREE.BufferGeometry();
   dustGeo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
   const dust = new THREE.Points(dustGeo, new THREE.PointsMaterial({
-    color: 0x9fd4ff, size: 0.045, transparent: true, opacity: 0.55, depthWrite: false,
+    color: 0xfff3d0, size: 0.04, transparent: true, opacity: 0.35, depthWrite: false,
   }));
   arena.add(dust);
   window.__dust = dust;
@@ -378,7 +505,7 @@ scene.add(muzzleLight);
 function buildEnemy(kind) {
   const g = new THREE.Group();
   const bodyMat = new THREE.MeshStandardMaterial({
-    color: kind === 'brute' || kind === 'boss' ? 0x3d2c2c : kind === 'stinger' ? 0x2c3a4a : kind === 'exploder' ? 0x4a3421 : kind === 'sniper' ? 0x2a3d33 : 0x333f4d,
+    color: kind === 'brute' || kind === 'boss' ? 0x7a4a3a : kind === 'stinger' ? 0x4a6a8a : kind === 'exploder' ? 0xc96a26 : kind === 'sniper' ? 0x4d7a58 : 0x5d7488,
     roughness: 0.35, metalness: 0.85, emissive: 0x000000,
   });
   const eyeMat = new THREE.MeshStandardMaterial({ color: 0x330000, emissive: 0xff2222, emissiveIntensity: 3.2 });
@@ -1170,7 +1297,7 @@ function animate() {
   window.__rings[0].rotation.z += dt * 0.5;
   window.__rings[1].rotation.z -= dt * 0.34;
   window.__core.material.emissiveIntensity = 2.1 + Math.sin(elapsed * 2.4) * 0.7;
-  reactorLight.intensity = 62 + Math.sin(elapsed * 2.4) * 16;
+  reactorLight.intensity = 24 + Math.sin(elapsed * 2.4) * 6;
   window.__dust.rotation.y += dt * 0.008;
 
   if (!started) {
