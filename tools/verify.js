@@ -7,9 +7,9 @@
 const Sim = require('../src/sim.js');
 
 const SEED = 20261216;
-const TICKS = 3600; // 60 seconds at 60 ticks/s
+const TICKS = 5400; // 90 seconds at 60 ticks/s
 // Golden hash for the current simulation code. Update only with a changelog entry.
-const EXPECTED_HASH = '386d779e';
+const EXPECTED_HASH = '10d070c3';
 
 function botInput(state, tick) {
   const p = state.player;
@@ -22,6 +22,9 @@ function botInput(state, tick) {
     forward: false, back: false, left: false, right: false,
     sprint: false, jump: tick % 240 === 120,
     fire: false, ads: best < 20, reload: false, weapon: null,
+    dash: tick % 420 === 200, slide: tick % 540 === 300,
+    grenade: tick % 900 === 450 && best < 16,
+    upgradeChoice: state.phase === 'upgrade' ? Math.floor(tick / 60) % 3 : null,
     yaw: p.yaw, pitch: 0,
   };
   if (target) {
@@ -37,8 +40,9 @@ function botInput(state, tick) {
     input.yaw = p.yaw + 0.01;
   }
   if (p.ammo[p.weapon].mag === 0) input.reload = true;
-  if (tick === 1500) input.weapon = 'pistol';
-  if (tick === 2100) input.weapon = 'rifle';
+  if (tick === 1100) input.weapon = 'shotgun';
+  if (tick === 1700) input.weapon = 'pistol';
+  if (tick === 2300) input.weapon = 'rifle';
   return input;
 }
 
@@ -59,11 +63,12 @@ if (require.main === module) {
   const liveHash = Sim.hashState(state);
   console.log('NEON BREACH replay verification');
   console.log(`  seed        ${SEED}`);
-  console.log(`  ticks       ${TICKS} (60s of game time)`);
+  console.log(`  ticks       ${TICKS} (90s of game time)`);
   console.log(`  wave        ${replayed.wave}`);
   console.log(`  score       ${replayed.score}`);
   console.log(`  kills       ${replayed.kills} (weak-point crit hits: ${replayed.headshots})`);
-  console.log(`  accuracy    ${replayed.shots ? Math.round(replayed.hits / replayed.shots * 100) : 0}% (${replayed.hits}/${replayed.shots})`);
+  console.log(`  accuracy    ${replayed.pellets ? Math.round(replayed.pelletHits / replayed.pellets * 100) : 0}% (${replayed.pelletHits}/${replayed.pellets} pellets, ${replayed.shots} trigger pulls)`);
+  console.log(`  max combo   x${replayed.maxCombo}`);
   console.log(`  player hp   ${replayed.hp}`);
   console.log(`  live hash   ${liveHash}`);
   console.log(`  replay hash ${replayed.hash}`);
