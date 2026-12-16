@@ -72,3 +72,13 @@ test('weapon switch changes the active weapon', () => {
   Sim.step(state, { forward: false, back: false, left: false, right: false, sprint: false, jump: false, fire: false, ads: false, reload: false, weapon: 'pistol', yaw: Math.PI, pitch: 0 });
   assert.equal(state.player.weapon, 'pistol');
 });
+
+test('player spawns facing the arena centre, not the wall', () => {
+  const state = Sim.createGame(1);
+  const p = state.player;
+  const forward = { x: -Math.sin(p.yaw), z: -Math.cos(p.yaw) };
+  const toCentre = { x: -p.x, z: -p.z };
+  const len = Math.hypot(toCentre.x, toCentre.z);
+  const dot = (forward.x * toCentre.x + forward.z * toCentre.z) / len;
+  assert.ok(dot > 0.9, `spawn facing dot=${dot}, player would face a wall`);
+});
